@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Rivière</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --water-deep: #1a3a4a;
+    --water-mid: #2a5568;
+    --water-light: #4a8fa8;
+    --water-clean: #7ecfd4;
+    --water-dirty: #c49a2a;
+    --moss: #4a6741;
+    --moss-light: #6b9e5e;
+    --gold: #d4a843;
+    --gold-light: #f0c96a;
+    --danger: #c0392b;
+    --danger-light: #e74c3c;
+    --warning: #e67e22;
+    --success: #27ae60;
+    --bg: #0f1e2a;
+    --card: #162231;
+    --card-border: #1e3347;
+    --text: #e8dcc8;
+    --text-muted: #8a9baa;
+    --font-display: 'Playfair Display', serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+
+  /* ══ SETUP ══ */
+  #setup-screen {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 40px 20px;
+    background: radial-gradient(ellipse at 50% 30%, #1a3a4a 0%, #0f1e2a 70%);
+  }
+  .game-title { font-family: var(--font-display); font-size: clamp(2.5rem,6vw,4.5rem); color: var(--water-clean); letter-spacing: -0.02em; text-align: center; margin-bottom: 6px; }
+  .game-subtitle { font-size: 0.85rem; color: var(--text-muted); letter-spacing: 0.15em; text-transform: uppercase; text-align: center; margin-bottom: 48px; }
+
+  .setup-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 32px; width: 100%; max-width: 560px; }
+  .setup-section { margin-bottom: 24px; }
+  .setup-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+
+  .player-count-selector { display: flex; gap: 6px; flex-wrap: wrap; }
+  .count-btn {
+    width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--card-border);
+    background: transparent; color: var(--text-muted); font-family: var(--font-body);
+    font-size: 1rem; font-weight: 500; cursor: pointer; transition: all 0.15s;
+  }
+  .count-btn:hover { border-color: var(--water-light); color: var(--water-light); }
+  .count-btn.active { background: var(--water-mid); border-color: var(--water-light); color: #fff; }
+
+  .player-config { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+  .player-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(255,255,255,0.03); border-radius: 8px; }
+  .player-row-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .player-name-input { flex: 1; background: transparent; border: none; color: var(--text); font-family: var(--font-body); font-size: 0.9rem; outline: none; }
+  .ai-toggle { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; border: 1px solid; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .ai-toggle.human { border-color: var(--moss); color: var(--moss-light); background: transparent; }
+  .ai-toggle.human:hover { background: var(--moss); color: #fff; }
+  .ai-toggle.ai { background: var(--water-mid); border-color: var(--water-light); color: #fff; }
+
+  .split-slider-container { display: flex; align-items: center; gap: 12px; }
+  .split-slider { flex: 1; accent-color: var(--water-light); }
+  .split-label { font-family: var(--font-mono); font-size: 0.85rem; color: var(--water-clean); min-width: 60px; text-align: right; }
+
+  .start-btn {
+    width: 100%; padding: 14px; border-radius: 10px; border: none;
+    background: linear-gradient(135deg, var(--water-mid), var(--moss));
+    color: #fff; font-family: var(--font-display); font-size: 1.1rem; font-weight: 600;
+    cursor: pointer; margin-top: 8px; transition: opacity 0.15s, transform 0.1s;
+  }
+  .start-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ══ GAME ══ */
+  #game-screen { display: none; }
+
+  .top-bar {
+    background: var(--card); border-bottom: 1px solid var(--card-border);
+    padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .top-bar-title { font-family: var(--font-display); font-size: 1.2rem; color: var(--water-clean); }
+  .stat-pill { display: flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); font-size: 0.78rem; }
+  .stat-pill-label { color: var(--text-muted); }
+  .stat-pill-value { font-family: var(--font-mono); font-weight: 500; }
+  .weather-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; border: 1px solid; }
+  .season-pill { padding: 3px 10px; border-radius: 12px; font-size: 0.72rem; font-weight: 600; background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); color: var(--text-muted); }
+  .turn-indicator { margin-left: auto; font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted); }
+
+  .game-layout { display: grid; grid-template-columns: 1fr 300px; height: calc(100vh - 57px); }
+  .game-main { overflow-y: auto; padding: 16px; }
+  .game-sidebar { border-left: 1px solid var(--card-border); display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ══ RIVER SVG ══ */
+  .river-container { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+  .river-container svg { width: 100%; height: auto; display: block; }
+
+  /* ══ PLAYER CARDS ══ */
+  .players-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 16px; }
+
+  .player-card {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 10px; padding: 14px;
+    transition: border-color 0.2s;
+  }
+  .player-card.active-player { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .player-card.done-player { border-color: #2a4a30; }
+
+  .player-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .player-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .player-name-label { font-weight: 600; font-size: 0.9rem; }
+  .player-pos-badge { font-size: 0.68rem; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 1px 6px; border-radius: 4px; }
+  .player-money-label { font-family: var(--font-mono); font-size: 0.85rem; color: var(--gold); margin-left: auto; }
+  .ai-tag { font-size: 0.55rem; font-weight: 700; background: var(--water-mid); color: #fff; padding: 1px 4px; border-radius: 3px; letter-spacing: 0.05em; }
+
+  /* Water meter on player card */
+  .player-water-meter {
+    display: flex; gap: 6px; align-items: center;
+    padding: 6px 8px; border-radius: 6px;
+    background: rgba(0,0,0,0.2); margin-bottom: 8px;
+    font-size: 0.72rem;
+  }
+  .pwm-label { color: var(--text-muted); font-size: 0.68rem; min-width: 50px; }
+  .pwm-bar-wrap { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.07); overflow: hidden; }
+  .pwm-bar-clean { height: 100%; border-radius: 3px; background: var(--water-clean); transition: width 0.4s; }
+  .pwm-bar-dirty { height: 100%; border-radius: 3px; background: var(--water-dirty); transition: width 0.4s; }
+  .pwm-val { font-family: var(--font-mono); font-size: 0.68rem; min-width: 28px; text-align: right; }
+  .pwm-val.clean { color: var(--water-clean); }
+  .pwm-val.dirty { color: var(--water-dirty); }
+
+  /* ══ SLOT GRID (6 slots) ══ */
+  .slots-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+  /* Big rectangle slots */
+  .slot {
+    border-radius: 8px; border: 1.5px solid; cursor: pointer; transition: all 0.15s;
+    padding: 8px 6px; min-height: 80px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    gap: 4px; position: relative;
+  }
+  .slot.empty { border-color: var(--card-border); border-style: dashed; color: var(--text-muted); }
+  .slot.empty:hover { border-color: var(--water-light); color: var(--water-light); }
+  .slot.locked { border-color: #243040; border-style: dotted; color: #3a5060; cursor: default; }
+  .slot.locked.can-unlock { cursor: pointer; }
+  .slot.locked.can-unlock:hover { border-color: var(--gold); color: var(--gold); }
+  .slot.built { border-color: var(--water-light); background: rgba(74,143,168,0.07); }
+  .slot.built:hover { border-color: var(--water-clean); background: rgba(74,143,168,0.14); }
+
+  .slot-icon { font-size: 1.5rem; line-height: 1; }
+  .slot-name { font-size: 0.62rem; color: var(--text-muted); text-align: center; font-weight: 500; }
+  .slot-rev { font-family: var(--font-mono); font-size: 0.6rem; color: var(--gold); }
+  .slot-add { font-size: 1.2rem; color: var(--text-muted); opacity: 0.5; }
+
+  /* Install dots — 6 dots showing capacity */
+  .slot-dots {
+    display: flex; gap: 2px; flex-wrap: wrap; justify-content: center;
+    margin-top: auto; padding-top: 4px;
+  }
+  .slot-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    border: 1px solid var(--card-border);
+    background: transparent; transition: background 0.2s;
+  }
+  .slot-dot.filled { background: var(--water-light); border-color: var(--water-clean); }
+  .slot-dot.locked-dot { border-color: #243040; }
+
+  /* ══ BUILD MODAL ══ */
+  .build-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+  .build-modal.open { display: flex; }
+  .modal-box { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 24px; width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto; }
+  .modal-title { font-family: var(--font-display); font-size: 1.2rem; margin-bottom: 4px; color: var(--water-clean); }
+  .modal-subtitle { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 18px; }
+
+  /* Building table */
+  .building-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 0.78rem; }
+  .building-table th {
+    text-align: left; padding: 6px 8px; font-size: 0.68rem; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
+    border-bottom: 1px solid var(--card-border);
+  }
+  .building-table th.right { text-align: right; }
+  .building-table td { padding: 8px 8px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+  .building-table tr { cursor: pointer; transition: background 0.1s; }
+  .building-table tr:hover td { background: rgba(74,143,168,0.07); }
+  .building-table tr.selected td { background: rgba(212,168,67,0.08); }
+  .building-table tr.selected td:first-child { border-left: 2px solid var(--gold); }
+  .building-table tr.unaffordable { opacity: 0.4; cursor: not-allowed; }
+  .building-table tr.current-building td { background: rgba(74,143,168,0.04); }
+  .building-table tr.current-building td:first-child { border-left: 2px solid var(--water-light); }
+
+  .bt-name { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .bt-icon { font-size: 1.2rem; }
+  .bt-role { font-size: 0.65rem; color: var(--text-muted); font-weight: 400; }
+
+  .tag { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border-radius: 3px; font-size: 0.65rem; font-weight: 600; white-space: nowrap; }
+  .tag-clean { background: rgba(126,207,212,0.12); color: var(--water-clean); }
+  .tag-dirty { background: rgba(196,154,42,0.15); color: var(--water-dirty); }
+  .tag-rev { background: rgba(212,168,67,0.12); color: var(--gold); }
+  .tag-cost { background: rgba(255,255,255,0.05); color: var(--text-muted); }
+  .tag-poll { background: rgba(224,114,34,0.12); color: #f0946a; }
+  .tag-eco { background: rgba(107,158,94,0.15); color: var(--moss-light); }
+  .tag-none { background: rgba(39,174,96,0.1); color: var(--success); }
+
+  .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { padding: 9px 16px; border-radius: 8px; border: 1px solid; font-family: var(--font-body); font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .btn-primary { background: var(--water-mid); border-color: var(--water-light); color: #fff; }
+  .btn-primary:hover { background: var(--water-light); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary { background: transparent; border-color: var(--card-border); color: var(--text-muted); }
+  .btn-secondary:hover { border-color: var(--text-muted); color: var(--text); }
+  .btn-danger { background: transparent; border-color: var(--danger); color: var(--danger-light); }
+  .btn-danger:hover { background: var(--danger); color: #fff; }
+
+  /* ══ SIDEBAR ══ */
+  .sidebar-section { border-bottom: 1px solid var(--card-border); padding: 14px; }
+  .sidebar-title { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+
+  .lake-gauge-outer { background: rgba(0,0,0,0.3); border-radius: 8px; height: 16px; overflow: hidden; margin-bottom: 6px; border: 1px solid var(--card-border); }
+  .lake-gauge-inner { height: 100%; border-radius: 8px; transition: width 0.5s, background 0.5s; }
+  .lake-numbers { font-family: var(--font-mono); font-size: 0.78rem; display: flex; justify-content: space-between; color: var(--text-muted); }
+  .lake-damage { font-size: 0.72rem; color: var(--danger-light); margin-top: 4px; }
+
+  .btn-end-turn {
+    width: 100%; padding: 11px; border-radius: 8px; border: none;
+    background: linear-gradient(135deg, var(--moss), var(--water-mid));
+    color: #fff; font-family: var(--font-body); font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; transition: opacity 0.15s;
+  }
+  .btn-end-turn:hover { opacity: 0.85; }
+  .btn-end-turn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .log-area { flex: 1; overflow-y: auto; padding: 12px 14px; font-size: 0.7rem; font-family: var(--font-mono); color: var(--text-muted); line-height: 1.65; }
+  .log-entry { margin-bottom: 2px; }
+  .log-entry.turn-header { color: var(--water-clean); font-weight: 700; margin-top: 10px; border-top: 1px solid var(--card-border); padding-top: 6px; }
+  .log-entry.positive { color: var(--success); }
+  .log-entry.negative { color: var(--danger-light); }
+  .log-entry.warning { color: var(--warning); }
+  .log-entry.info { color: var(--text); }
+
+  /* Weather */
+  .w-ensoleille { background: rgba(240,201,106,0.15); border-color: var(--gold); color: var(--gold-light); }
+  .w-pluvieux { background: rgba(74,143,168,0.15); border-color: var(--water-light); color: var(--water-clean); }
+  .w-orageux { background: rgba(100,60,150,0.15); border-color: #8b6dd6; color: #b09ee8; }
+  .w-sec { background: rgba(200,120,50,0.15); border-color: var(--warning); color: #f39c12; }
+  .w-gel { background: rgba(150,200,220,0.15); border-color: #a0d0e0; color: #c0e8f5; }
+
+  /* End */
+  #end-screen { display: none; align-items: center; justify-content: center; min-height: 100vh; padding: 40px 20px; flex-direction: column; background: radial-gradient(ellipse at 50% 30%, #1a3a4a 0%, #0f1e2a 70%); }
+  .end-title { font-family: var(--font-display); font-size: 3rem; color: var(--water-clean); text-align: center; margin-bottom: 8px; }
+  .end-subtitle { font-size: 0.9rem; color: var(--text-muted); text-align: center; margin-bottom: 32px; }
+  .leaderboard { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 20px; min-width: 320px; max-width: 500px; width: 100%; margin-bottom: 20px; }
+  .lb-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--card-border); }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-rank { font-family: var(--font-mono); color: var(--text-muted); width: 20px; }
+  .lb-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .lb-name { flex: 1; font-weight: 500; }
+  .lb-money { font-family: var(--font-mono); color: var(--gold); }
+  .replay-btn { padding: 12px 28px; border-radius: 10px; border: none; background: linear-gradient(135deg, var(--water-mid), var(--moss)); color: #fff; font-family: var(--font-display); font-size: 1rem; cursor: pointer; font-weight: 600; }
+
+  /* Current player action box */
+  .current-player-action { background: var(--card); border: 1px solid var(--gold); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 16px; }
+  .cpa-left { flex: 1; }
+  .cpa-label { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .cpa-name { font-size: 1rem; font-weight: 600; }
+  .cpa-money { font-family: var(--font-mono); font-size: 0.85rem; color: var(--gold); }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 2px; }
+
+  /* ══ WATER FLOW PANEL ══ */
+  .flow-panel {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;
+    font-size: 0.72rem;
+  }
+  .flow-panel-title {
+    font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px;
+  }
+  .flow-track {
+    display: flex; align-items: center; gap: 0; overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  /* each node = player or junction */
+  .fn-node {
+    display: flex; flex-direction: column; align-items: center;
+    flex-shrink: 0; min-width: 72px;
+  }
+  .fn-label {
+    font-size: 0.65rem; font-weight: 600; color: var(--text-muted);
+    margin-bottom: 3px; text-align: center; max-width: 70px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .fn-box {
+    border: 1px solid var(--card-border); border-radius: 6px;
+    padding: 5px 6px; background: rgba(255,255,255,0.03);
+    text-align: center; min-width: 64px;
+  }
+  .fn-box.source { border-color: var(--water-mid); background: rgba(42,85,104,0.15); }
+  .fn-box.lake-node { border-color: var(--water-light); background: rgba(74,143,168,0.1); }
+  .fn-clean { font-family: var(--font-mono); color: var(--water-clean); font-size: 0.7rem; }
+  .fn-dirty { font-family: var(--font-mono); color: var(--water-dirty); font-size: 0.7rem; }
+  .fn-consumed {
+    font-size: 0.58rem; color: var(--text-muted); margin-top: 2px;
+    border-top: 1px solid rgba(255,255,255,0.05); padding-top: 2px;
+  }
+  .fn-arrow {
+    flex-shrink: 0; color: var(--text-muted); font-size: 0.7rem;
+    padding: 0 3px; align-self: center; margin-top: 14px;
+  }
+  .fn-split {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 4px; flex-shrink: 0; min-width: 14px; align-self: center; margin-top: 14px;
+  }
+  .fn-split-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text-muted); }
+
+  /* Branch rows */
+  .flow-branches { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .flow-branch { display: flex; align-items: center; gap: 0; }
+  .fn-branch-label {
+    font-size: 0.6rem; color: var(--text-muted); writing-mode: vertical-rl;
+    transform: rotate(180deg); padding: 0 2px; align-self: center; margin-top: 14px;
+    margin-right: 2px;
+  }
+
+  .flow-panel-empty { color: var(--text-muted); font-style: italic; font-size: 0.72rem; }
+
+  .slot-inactive { border-color: var(--slate-light) !important; background: rgba(255,255,255,0.02) !important; opacity: 0.7; }
+
+  .tab-btn {
+    padding: 7px 18px; border-radius: 8px; border: 1px solid var(--card-border);
+    background: transparent; color: var(--text-muted); font-family: var(--font-body);
+    font-size: 0.82rem; font-weight: 500; cursor: pointer; transition: all 0.15s;
+  }
+  .tab-btn:hover { border-color: var(--water-light); color: var(--water-light); }
+  .tab-btn.active { background: var(--water-mid); border-color: var(--water-light); color: #fff; }
+
+  .rule-block {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .rule-title {
+    font-weight: 600; font-size: 0.88rem; margin-bottom: 6px; color: var(--water-clean);
+  }
+  .rule-body {
+    font-size: 0.8rem; color: var(--text-muted); line-height: 1.6;
+  }
+  .rule-body strong { color: var(--text); }
+
+  @media (max-width: 768px) {
+    .game-layout { grid-template-columns: 1fr; height: auto; }
+    .game-sidebar { border-left: none; border-top: 1px solid var(--card-border); height: 280px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════ RULES SCREEN ══════ -->
+<div id="rules-screen" style="display:none;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;padding:40px 20px;background:radial-gradient(ellipse at 50% 30%,#1a3a4a 0%,#0f1e2a 70%);overflow-y:auto">
+  <div style="width:100%;max-width:580px">
+    <button onclick="showSetup()" style="background:transparent;border:none;color:var(--text-muted);font-size:0.85rem;cursor:pointer;display:flex;align-items:center;gap:6px;margin-bottom:24px;padding:0;font-family:var(--font-body)">
+      ← Retour
+    </button>
+    <h1 class="game-title" style="font-size:2.2rem;margin-bottom:4px">Règles</h1>
+    <p class="game-subtitle" style="margin-bottom:28px">La Rivière</p>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+
+      <div class="rule-block">
+        <div class="rule-title">🎯 But du jeu</div>
+        <div class="rule-body">Accumuler le plus d'argent en 20 tours. Mais attention — si le lac en bout de rivière se vide, <strong>tout le monde perd</strong>, peu importe qui est le plus riche.</div>
+      </div>
+
+      <div class="rule-block">
+        <div class="rule-title">🌊 La rivière</div>
+        <div class="rule-body">L'eau coule de gauche à droite. Chaque joueur a une position fixe sur la rivière. Ce que les joueurs en amont consomment, les joueurs en aval ne l'ont plus. L'eau restante finit dans le lac.</div>
+      </div>
+
+      <div class="rule-block">
+        <div class="rule-title">🏗 Ton tour</div>
+        <div class="rule-body">À chaque tour, tu peux construire des bâtiments sur tes emplacements, les démolir ou les remplacer. Tu commences avec 3 emplacements et peux en débloquer d'autres contre de l'argent.</div>
+      </div>
+
+      <div class="rule-block">
+        <div class="rule-title">💧 L'eau & l'argent</div>
+        <div class="rule-body">Tes bâtiments consomment de l'eau pour produire des revenus. Pas assez d'eau — pas de revenu, mais les frais tournent quand même. Certains bâtiments rejettent de l'eau sale qui se propage en aval et pollue le lac.</div>
+      </div>
+
+      <div class="rule-block">
+        <div class="rule-title">🌧 La météo</div>
+        <div class="rule-body">Chaque tour, la météo change le débit de la rivière et l'état du lac. La sécheresse est dangereuse. Les orages gonflent le débit. Les 4 saisons influencent les probabilités météo.</div>
+      </div>
+
+      <div class="rule-block">
+        <div class="rule-title">🏞 Le lac</div>
+        <div class="rule-body">Le lac perd de l'eau chaque tour naturellement, et se recharge grâce à ce qui arrive en bout de rivière. La pollution réduit en permanence la quantité d'eau qu'il peut contenir. S'il atteint zéro, la partie s'arrête et tout le monde perd.</div>
+      </div>
+
+    </div>
+
+    <button onclick="showSetup()" class="start-btn" style="margin-top:28px">← Configurer une partie</button>
+  </div>
+</div>
+
+<!-- ══════ SETUP ══════ -->
+<div id="setup-screen">
+  <h1 class="game-title">La Rivière</h1>
+  <p class="game-subtitle">Gestion de l'eau · Tragédie des communs</p>
+
+  <div style="display:flex;gap:8px;margin-bottom:24px">
+    <button class="tab-btn active" onclick="showSetup()">⚙ Configuration</button>
+    <button class="tab-btn" onclick="showRules()">📖 Règles</button>
+  </div>
+
+  <div class="setup-card">
+    <div class="setup-section">
+      <div class="setup-label">Nombre de joueurs</div>
+      <div class="player-count-selector" id="count-btns"></div>
+    </div>
+    <div class="setup-section">
+      <div class="setup-label">Joueurs</div>
+      <div class="player-config" id="player-config"></div>
+    </div>
+    <div class="setup-section">
+      <div class="setup-label">Répartition branche A / branche B</div>
+      <div class="split-slider-container">
+        <input type="range" class="split-slider" id="split-slider" min="50" max="80" value="60" step="5">
+        <span class="split-label" id="split-label">60 / 40</span>
+      </div>
+    </div>
+    <button class="start-btn" onclick="startGame()">▶ Lancer la partie</button>
+  </div>
+</div>
+
+<!-- ══════ GAME ══════ -->
+<div id="game-screen">
+  <div class="top-bar">
+    <span class="top-bar-title">La Rivière</span>
+    <div class="stat-pill"><span class="stat-pill-label">Débit</span><span class="stat-pill-value" id="hud-flow" style="color:var(--water-clean)">—</span></div>
+    <div class="stat-pill"><span class="stat-pill-label">💧 propre</span><span class="stat-pill-value" id="hud-clean" style="color:var(--water-clean)">—</span></div>
+    <div class="stat-pill"><span class="stat-pill-label">🟤 sale</span><span class="stat-pill-value" id="hud-dirty" style="color:var(--water-dirty)">—</span></div>
+    <div class="stat-pill"><span class="stat-pill-label">Lac</span><span class="stat-pill-value" id="hud-lake">—</span></div>
+    <div class="season-pill" id="hud-season">—</div>
+    <div class="weather-badge" id="hud-weather">—</div>
+    <span class="turn-indicator" id="hud-turn">Tour — / —</span>
+  </div>
+
+  <div class="game-layout">
+    <div class="game-main">
+      <div class="river-container">
+        <svg id="river-svg" viewBox="0 0 820 220" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div id="current-player-box"></div>
+      <div class="players-grid" id="players-grid"></div>
+    </div>
+
+    <div class="game-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">Lac terminal</div>
+        <div class="lake-gauge-outer"><div class="lake-gauge-inner" id="lake-gauge"></div></div>
+        <div class="lake-numbers"><span id="lake-val">—</span><span id="lake-cap">cap : —</span></div>
+        <div class="lake-damage" id="lake-damage-info"></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-title">Actions</div>
+        <button class="btn-end-turn" id="end-turn-btn" onclick="endTurn()">Terminer mon tour →</button>
+      </div>
+      <div class="sidebar-section" style="padding-bottom:6px">
+        <div class="sidebar-title">Journal</div>
+      </div>
+      <div class="log-area" id="log-area"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ END ══════ -->
+<div id="end-screen">
+  <h1 class="end-title" id="end-title">Fin de partie</h1>
+  <p class="end-subtitle" id="end-subtitle"></p>
+  <div class="leaderboard" id="leaderboard"></div>
+  <button class="replay-btn" onclick="goSetup()">↺ Nouvelle partie</button>
+</div>
+
+<!-- ══════ BUILD MODAL ══════ -->
+<div class="build-modal" id="build-modal">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-title">Construire</div>
+    <div class="modal-subtitle" id="modal-subtitle"></div>
+    <table class="building-table" id="building-table">
+      <thead>
+        <tr>
+          <th>Bâtiment</th>
+          <th>Eau requise</th>
+          <th>Revenus</th>
+          <th>Pollution</th>
+          <th class="right">Coût</th>
+        </tr>
+      </thead>
+      <tbody id="building-tbody"></tbody>
+    </table>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// DONNÉES
+// ══════════════════════════════════════════════════════════
+
+const PLAYER_COLORS = [
+  '#4a8fa8','#6b9e5e','#d4a843','#e74c3c',
+  '#9b59b6','#e67e22','#1abc9c','#e91e63',
+  '#00bcd4','#8d6e63','#607d8b','#795548'
+];
+
+const BUILDINGS = {
+  rucher:   { name:'Rucher',      icon:'🍯',  role:'Zéro eau, zéro rejet', eauPr:0, eauSl:0, rev:8,  cout:40,  fonct:1,  rejet:0,  bonusLac:0,  retireSale:0 },
+  potager:  { name:'Potager',     icon:'🥕',  role:'Eco démarrage',        eauPr:2, eauSl:0, rev:12, cout:55,  fonct:2,  rejet:0,  bonusLac:2,  retireSale:0 },
+  moulin:   { name:'Moulin',      icon:'⚙️',  role:'Démarreur',            eauPr:3, eauSl:0, rev:10, cout:50,  fonct:2,  rejet:1,  bonusLac:0,  retireSale:0 },
+  scierie:  { name:'Scierie',     icon:'🪵',  role:'Recycleur',            eauPr:2, eauSl:5, rev:22, cout:90,  fonct:5,  rejet:3,  bonusLac:0,  retireSale:0 },
+  ferme:    { name:'Ferme',       icon:'🌾',  role:'Zéro pollution',       eauPr:6, eauSl:0, rev:22, cout:100, fonct:5,  rejet:0,  bonusLac:0,  retireSale:0 },
+  tannerie: { name:'Tannerie',    icon:'🐂',  role:'Opportuniste',         eauPr:2, eauSl:7, rev:26, cout:110, fonct:6,  rejet:10, bonusLac:0,  retireSale:0 },
+  forge:    { name:'Forge',       icon:'⚒️',  role:'Polyvalent',           eauPr:4, eauSl:3, rev:28, cout:135, fonct:7,  rejet:6,  bonusLac:0,  retireSale:0 },
+  industrie:{ name:'Industrie',   icon:'🏭',  role:'Très polluant',        eauPr:9, eauSl:0, rev:48, cout:175, fonct:14, rejet:14, bonusLac:0,  retireSale:0 },
+  station:  { name:'Stat. Éco',   icon:'♻️',  role:'Purificateur',         eauPr:4, eauSl:0, rev:26, cout:120, fonct:3,  rejet:0,  bonusLac:10, retireSale:10 },
+};
+
+const WEATHER = {
+  ensoleille: { label:'Ensoleillé ☀️',  cls:'w-ensoleille', flowMult:0.90, pollMult:1.0, directLoss:5  },
+  pluvieux:   { label:'Pluvieux 🌧️',   cls:'w-pluvieux',   flowMult:1.20, pollMult:0.8, directLoss:0  },
+  orageux:    { label:'Orageux ⛈️',    cls:'w-orageux',    flowMult:1.45, pollMult:0.7, directLoss:0  },
+  sec:        { label:'Sécheresse 🌵',  cls:'w-sec',        flowMult:0.45, pollMult:1.4, directLoss:10 },
+  gel:        { label:'Gel ❄️',         cls:'w-gel',        flowMult:0.60, pollMult:0.9, directLoss:2  },
+};
+const WEATHER_KEYS = ['ensoleille','pluvieux','orageux','sec','gel'];
+
+const SEASON_PROBS = {
+  Automne:   [0.20,0.35,0.20,0.15,0.10],
+  Hiver:     [0.08,0.18,0.04,0.05,0.65],
+  Printemps: [0.30,0.35,0.15,0.20,0.00],
+  Été:       [0.42,0.13,0.10,0.35,0.00],
+};
+const SEASONS = ['Automne','Hiver','Printemps','Été'];
+
+const PLAYER_DIST = {
+  4:{S:1,A:1,B:1,E:1}, 5:{S:1,A:1,B:1,E:2}, 6:{S:1,A:2,B:2,E:1},
+  7:{S:1,A:2,B:2,E:2}, 8:{S:2,A:2,B:2,E:2}, 9:{S:2,A:2,B:2,E:3},
+  10:{S:2,A:3,B:3,E:2},11:{S:2,A:3,B:3,E:3},12:{S:3,A:3,B:3,E:3},
+};
+
+const DEFAULT_NAMES = ['Alice','Bernard','Camille','Didier','Elsa','François','Gisèle','Hugo','Inès','Jacques','Karim','Léa'];
+
+// ══════════════════════════════════════════════════════════
+// ÉTAT
+// ══════════════════════════════════════════════════════════
+let G = {};
+// waterSnapshot[playerId] = { clean, dirty, cleanAfter, dirtyAfter } set after resolve
+let waterSnapshot = {};
+
+function goSetup() {
+  showSetup();
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('end-screen').style.display = 'none';
+}
+
+function showSetup() {
+  document.getElementById('setup-screen').style.display = 'flex';
+  document.getElementById('rules-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('end-screen').style.display = 'none';
+}
+
+function showRules() {
+  document.getElementById('rules-screen').style.display = 'flex';
+  document.getElementById('setup-screen').style.display = 'none';
+}
+
+// ══ SETUP UI ══
+function initSetup() {
+  const cb = document.getElementById('count-btns');
+  cb.innerHTML = '';
+  for (let i = 4; i <= 12; i++) {
+    const b = document.createElement('button');
+    b.className = 'count-btn' + (i === 4 ? ' active' : '');
+    b.textContent = i;
+    b.onclick = () => {
+      document.querySelectorAll('.count-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      buildPlayerConfig(i);
+    };
+    cb.appendChild(b);
+  }
+  document.getElementById('split-slider').oninput = function() {
+    document.getElementById('split-label').textContent = this.value + ' / ' + (100 - this.value);
+  };
+  buildPlayerConfig(4);
+}
+
+function buildPlayerConfig(n) {
+  const c = document.getElementById('player-config');
+  c.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.innerHTML = `
+      <div class="player-row-dot" style="background:${PLAYER_COLORS[i]}"></div>
+      <input class="player-name-input" type="text" value="${DEFAULT_NAMES[i]}" data-idx="${i}">
+      <button class="ai-toggle human" data-idx="${i}" onclick="toggleAI(this)">Humain</button>
+    `;
+    c.appendChild(row);
+  }
+}
+
+function toggleAI(btn) {
+  if (btn.classList.contains('human')) { btn.classList.replace('human','ai'); btn.textContent = 'IA'; }
+  else { btn.classList.replace('ai','human'); btn.textContent = 'Humain'; }
+}
+
+// ══ START ══
+function startGame() {
+  const n = parseInt(document.querySelector('.count-btn.active')?.textContent || '4');
+  const splitA = parseInt(document.getElementById('split-slider').value) / 100;
+  const totalTurns = 20;
+
+  const dist = PLAYER_DIST[n];
+  const sections = [];
+  for (let i=0;i<dist.S;i++) sections.push('S');
+  for (let i=0;i<dist.A;i++) sections.push('A');
+  for (let i=0;i<dist.B;i++) sections.push('B');
+  for (let i=0;i<dist.E;i++) sections.push('E');
+  // shuffle within-section positions only (assign randomly within each section)
+  for (let i=sections.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [sections[i],sections[j]]=[sections[j],sections[i]]; }
+
+  const nameInputs = document.querySelectorAll('.player-name-input');
+  const aiToggles  = document.querySelectorAll('.ai-toggle');
+
+  const players = [];
+  for (let i = 0; i < n; i++) {
+    players.push({
+      id: i,
+      name: nameInputs[i]?.value.trim() || DEFAULT_NAMES[i],
+      color: PLAYER_COLORS[i],
+      isAI: aiToggles[i]?.classList.contains('ai') || false,
+      section: sections[i],
+      money: 160,
+      slots: Array.from({length:6}, (_,si) => ({ locked: si >= 3, building: null })),
+      slotsInactive: [],
+      // track which slots failed last turn due to water
+      slotsInactive: [],
+    });
+  }
+
+  // Turn order: S first, then A & B interleaved by position index, then E
+  // Within a section, order by player id (arbitrary but consistent)
+  const secOrder = ['S','A','B','E'];
+  const turnOrder = [...players].sort((a,b) => {
+    const si = secOrder.indexOf(a.section) - secOrder.indexOf(b.section);
+    if (si !== 0) return si;
+    return a.id - b.id;
+  }).map(p => p.id);
+
+  waterSnapshot = {};
+
+  G = {
+    players, n, totalTurns, splitA,
+    turn: 1,
+    turnOrder,          // ordered list of player ids for play phase
+    currentTurnStep: 0, // index into turnOrder
+    phase: 'play',
+    lake: 60,
+    lakeCap: 60,
+    weather: drawWeather('Automne'),
+    nextWeather: null,
+    log: [],
+  };
+  G.nextWeather = drawWeather(currentSeason());
+
+  // currentPlayerIdx = id of current player (for compat)
+  G.currentPlayerIdx = G.turnOrder[0];
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+  document.getElementById('end-screen').style.display = 'none';
+  document.getElementById('log-area').innerHTML = '';
+
+  renderAll();
+  if (currentPlayer().isAI) setTimeout(runAITurn, 600);
+}
+
+// ══════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════
+function currentSeason() {
+  const p = (G.turn - 1) / G.totalTurns;
+  return SEASONS[Math.min(3, Math.floor(p * 4))];
+}
+function drawWeather(season) {
+  const probs = SEASON_PROBS[season]; let r = Math.random(), cum = 0;
+  for (let i=0;i<probs.length;i++) { cum+=probs[i]; if(r<cum) return WEATHER_KEYS[i]; }
+  return WEATHER_KEYS[0];
+}
+function currentPlayer() { return G.players[G.currentPlayerIdx]; }
+function currentPlayerTurnPos() { return G.turnOrder.indexOf(G.currentPlayerIdx); }
+function baseFlow() { return 5 * G.n; }
+function effectiveFlow() { return Math.round(baseFlow() * WEATHER[G.weather].flowMult); }
+
+function log(msg, cls='') {
+  G.log.push({msg,cls});
+  const area = document.getElementById('log-area');
+  const d = document.createElement('div');
+  d.className = 'log-entry ' + cls;
+  d.textContent = msg;
+  area.appendChild(d);
+  area.scrollTop = area.scrollHeight;
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════════════
+function renderAll() {
+  renderHUD();
+  renderRiver();
+  renderCurrentPlayerBox();
+  renderPlayers();
+  renderLake();
+}
+
+// ══ WATER FLOW PANEL ══
+// waterFlowSteps is populated during resolveTurn
+let waterFlowSteps = [];
+
+function renderFlowPanel() {
+  const panel = document.getElementById('flow-panel');
+  if (!waterFlowSteps.length) {
+    panel.innerHTML = `<div class="flow-panel"><div class="flow-panel-title">Bilan de l'eau — dernier tour</div><div class="flow-panel-empty">Disponible après le premier tour joué.</div></div>`;
+    return;
+  }
+
+  function nodeHTML(step) {
+    const showConsumed = step.type === 'player' && step.label !== 'Entrée A' && step.label !== 'Entrée B' && step.cleanConsumed !== undefined;
+    const dotColor = step.color || null;
+    const dotHTML = dotColor ? `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${dotColor};margin-right:3px;vertical-align:middle"></span>` : '';
+    const consumed = showConsumed
+      ? `<div class="fn-consumed">−${step.cleanConsumed} propre · +${step.rejet} rejet</div>`
+      : '';
+    const cls = step.type==='source' ? 'fn-box source' : step.type==='lake' ? 'fn-box lake-node' : 'fn-box';
+    const valOut = step.cleanOut !== undefined ? step.cleanOut : step.cleanIn;
+    const dirtyVal = step.dirtyOut !== undefined ? step.dirtyOut : step.dirtyIn;
+    return `
+      <div class="fn-node">
+        <div class="fn-label">${dotHTML}${step.label}</div>
+        <div class="${cls}">
+          <div class="fn-clean">💧 ${valOut}</div>
+          <div class="fn-dirty" style="opacity:${dirtyVal>0?'1':'0.3'}">🟤 ${dirtyVal}</div>
+          ${consumed}
+        </div>
+      </div>`;
+  }
+
+  const arrow = `<div class="fn-arrow">→</div>`;
+
+  const srcStep   = waterFlowSteps.find(s=>s.type==='source');
+  const stepsS    = waterFlowSteps.filter(s=>s.section==='S' && s.type==='player');
+  const splitStep = waterFlowSteps.find(s=>s.type==='split');
+  const stepsA    = waterFlowSteps.filter(s=>s.section==='A' && s.type==='player' && s.label!=='Entrée A');
+  const entryA    = waterFlowSteps.find(s=>s.section==='A' && s.label==='Entrée A');
+  const stepsB    = waterFlowSteps.filter(s=>s.section==='B' && s.type==='player' && s.label!=='Entrée B');
+  const entryB    = waterFlowSteps.find(s=>s.section==='B' && s.label==='Entrée B');
+  const mergeStep = waterFlowSteps.find(s=>s.type==='merge');
+  const stepsE    = waterFlowSteps.filter(s=>s.section==='E' && s.type==='player');
+  const lakeStep  = waterFlowSteps.find(s=>s.type==='lake');
+
+  let html = `<div class="flow-panel"><div class="flow-panel-title">Bilan de l'eau — tour ${G.turn > 1 ? G.turn-1 : G.turn}</div><div class="flow-track" style="align-items:flex-start">`;
+
+  if (srcStep) html += nodeHTML(srcStep) + arrow;
+  stepsS.forEach(s => { html += nodeHTML(s) + arrow; });
+  if (splitStep) html += nodeHTML(splitStep) + arrow;
+
+  // Branches stacked
+  html += `<div class="flow-branches">`;
+
+  html += `<div class="flow-branch">`;
+  if (entryA) html += nodeHTML(entryA) + arrow;
+  stepsA.forEach((s,i) => { html += nodeHTML(s); if(i<stepsA.length-1) html+=arrow; });
+  html += `</div>`;
+
+  html += `<div class="flow-branch" style="margin-top:6px">`;
+  if (entryB) html += nodeHTML(entryB) + arrow;
+  stepsB.forEach((s,i) => { html += nodeHTML(s); if(i<stepsB.length-1) html+=arrow; });
+  html += `</div>`;
+
+  html += `</div>`; // flow-branches
+
+  if (mergeStep) html += arrow + nodeHTML(mergeStep) + arrow;
+  stepsE.forEach(s => { html += nodeHTML(s) + arrow; });
+  if (lakeStep) html += nodeHTML(lakeStep);
+
+  html += `</div></div>`;
+  panel.innerHTML = html;
+}
+
+function renderHUD() {
+  document.getElementById('hud-flow').textContent = effectiveFlow();
+  document.getElementById('hud-turn').textContent = `Tour ${G.turn} / ${G.totalTurns}`;
+  document.getElementById('hud-season').textContent = currentSeason();
+  const wb = document.getElementById('hud-weather');
+  const w = WEATHER[G.weather];
+  wb.textContent = w.label; wb.className = 'weather-badge ' + w.cls;
+  document.getElementById('hud-lake').textContent = `${G.lake} / ${G.lakeCap}`;
+  // clean/dirty shown after resolve; during play show last known or —
+  const flowVal = effectiveFlow();
+  document.getElementById('hud-clean').textContent = flowVal;
+  document.getElementById('hud-dirty').textContent = '0';
+}
+
+function renderLake() {
+  const pct = G.lakeCap > 0 ? Math.max(0, G.lake / G.lakeCap * 100) : 0;
+  const gauge = document.getElementById('lake-gauge');
+  gauge.style.width = pct + '%';
+  gauge.style.background = pct < 25 ? '#c0392b' : pct < 50 ? '#e67e22' : '#4a8fa8';
+  document.getElementById('lake-val').textContent = `${G.lake} unités`;
+  document.getElementById('lake-cap').textContent = `cap : ${G.lakeCap}`;
+}
+
+function renderCurrentPlayerBox() {
+  const box = document.getElementById('current-player-box');
+  if (G.phase === 'ended') { box.innerHTML=''; return; }
+  const cp = currentPlayer();
+  const endBtn = document.getElementById('end-turn-btn');
+  endBtn.disabled = cp.isAI;
+  box.innerHTML = `
+    <div class="current-player-action">
+      <div class="cpa-left">
+        <div class="cpa-label">Tour en cours</div>
+        <div class="cpa-name" style="color:${cp.color}">${cp.name}${cp.isAI ? ' <span style="font-size:0.65rem;color:var(--text-muted)">(IA)</span>' : ''}</div>
+        <div class="cpa-money">${cp.money}€</div>
+      </div>
+      <div style="font-size:0.72rem;color:var(--text-muted);text-align:right;line-height:1.8">
+        <div>Section <strong style="color:var(--water-clean)">${cp.section}</strong></div>
+        <div>${cp.slots.filter(s=>!s.locked&&s.building).length} bâtiments</div>
+        <div>${cp.slots.filter(s=>s.locked).length} emplacements verrouillés</div>
+      </div>
+    </div>
+  `;
+}
+
+// ══ RIVER SVG ══
+function renderRiver() {
+  const svg = document.getElementById('river-svg');
+  // Taller SVG to fit player data + water labels
+  const W = 860, H = 300;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+  const secs = {S:[], A:[], B:[], E:[]};
+  G.players.forEach(p => secs[p.section].push(p));
+
+  // Zone x-ranges
+  const zS = [20, 200];
+  const zA = [255, 545];
+  const zB = [255, 545];
+  const zE = [595, 800];
+
+  // River y centers — vertically centered in SVG, leaving space above/below for water labels
+  const yS = 150, yA = 95, yB = 210, yE = 150;
+
+  const rW = 14, rA = 10, rB = 8;
+
+  // Rectangle dimensions — taller to fit 4 lines of info
+  const RH = 72; // rect height
+
+  // Helper: draw water state bubble between players
+  // x = center x, y = center y of river line, clean, dirty, above=true puts label above river
+  function waterLabel(x, y, clean, dirty, above) {
+    if (clean === undefined) return '';
+    const by = above ? y - 28 : y + 14;
+    const hasData = (clean !== null);
+    const cleanTxt = hasData ? String(clean) : '?';
+    const dirtyTxt = hasData ? String(dirty) : '?';
+    const dirtyOp = (dirty > 0) ? '1' : '0.3';
+    return `
+      <rect x="${x-22}" y="${by-8}" width="44" height="20" rx="4" fill="#0d1e2a" stroke="#1e3347" stroke-width="1" opacity="0.9"/>
+      <text x="${x}" y="${by+1}" text-anchor="middle" font-size="7.5" font-family="JetBrains Mono,monospace" fill="#7ecfd4">💧${cleanTxt}</text>
+      <text x="${x}" y="${by+10}" text-anchor="middle" font-size="7.5" font-family="JetBrains Mono,monospace" fill="#c49a2a" opacity="${dirtyOp}">🟤${dirtyTxt}</text>
+    `;
+  }
+
+  // Helper: draw a player rectangle at position (rx,ry) width rectW height RH
+  function playerRect(p, rx, ry, rectW, isActive) {
+    const snap = waterSnapshot[p.id];
+    const builtCount = p.slots.filter(s=>!s.locked&&s.building).length;
+
+    // Content lines
+    const line1y = ry + 13; // name
+    const line2y = ry + 24; // money
+    const line3y = ry + 35; // consumed (if snap)
+    const dotsY  = ry + RH - 10;
+
+    let out = `
+      <rect x="${rx}" y="${ry}" width="${rectW}" height="${RH}" rx="6"
+        fill="${p.color}1a" stroke="${isActive ? '#d4a843' : p.color}" stroke-width="${isActive ? 2 : 1}"/>
+      <text x="${rx+rectW/2}" y="${line1y}" text-anchor="middle" font-size="8.5" fill="${p.color}" font-family="Inter,sans-serif" font-weight="700">${p.name.slice(0,7)}</text>
+      <text x="${rx+rectW/2}" y="${line2y}" text-anchor="middle" font-size="8" fill="#d4a843" font-family="JetBrains Mono,monospace">${p.money}€</text>
+    `;
+
+    if (snap) {
+      const consumed = snap.cleanBefore - snap.cleanAfter;
+      const rejet = Math.max(0, snap.dirtyAfter - snap.dirtyBefore);
+      const inactiveCount = (p.slotsInactive||[]).length;
+      const inactiveTxt = inactiveCount > 0 ? ` ⊘×${inactiveCount}` : '';
+      out += `<text x="${rx+rectW/2}" y="${line3y}" text-anchor="middle" font-size="7" fill="#8a9baa" font-family="JetBrains Mono,monospace">−${consumed}💧 +${rejet}🟤${inactiveTxt}</text>`;
+    }
+
+    // 6 dots
+    const dotR = 3, dotGap = 2;
+    const dotsW = 6*(dotR*2)+5*dotGap;
+    const dx0 = rx + rectW/2 - dotsW/2 + dotR;
+    for (let d=0;d<6;d++) {
+      const sl = p.slots[d];
+      const dx = dx0 + d*(dotR*2+dotGap);
+      let fill, stroke;
+      if (sl.locked) { fill='#1a2a35'; stroke='#2a3a45'; }
+      else if (sl.building) { fill=p.color; stroke=p.color; }
+      else { fill='transparent'; stroke=p.color; }
+      out += `<circle cx="${dx}" cy="${dotsY}" r="${dotR}" fill="${fill}" stroke="${stroke}" stroke-width="1" opacity="${sl.locked?'0.25':'0.9'}"/>`;
+    }
+
+    return out;
+  }
+
+  let html = `
+    <defs><filter id="blur2"><feGaussianBlur stdDeviation="2"/></filter></defs>
+    <rect width="${W}" height="${H}" fill="#0d1e2a" rx="10"/>
+
+    <!-- River lines -->
+    <path d="M ${zS[0]},${yS} L ${zS[1]},${yS}" stroke="#4a8fa8" stroke-width="${rW}" stroke-linecap="round" fill="none" opacity="0.5"/>
+    <path d="M ${zS[1]},${yS} Q ${zS[1]+28},${yS} ${zA[0]},${yA}" stroke="#4a8fa8" stroke-width="${rA}" fill="none" opacity="0.5"/>
+    <path d="M ${zS[1]},${yS} Q ${zS[1]+28},${yS} ${zB[0]},${yB}" stroke="#4a8fa8" stroke-width="${rB}" fill="none" opacity="0.4"/>
+    <path d="M ${zA[0]},${yA} L ${zA[1]},${yA}" stroke="#4a8fa8" stroke-width="${rA}" fill="none" opacity="0.5"/>
+    <path d="M ${zB[0]},${yB} L ${zB[1]},${yB}" stroke="#4a8fa8" stroke-width="${rB}" fill="none" opacity="0.4"/>
+    <path d="M ${zA[1]},${yA} Q ${zA[1]+28},${yA} ${zE[0]},${yE}" stroke="#4a8fa8" stroke-width="${rA}" fill="none" opacity="0.5"/>
+    <path d="M ${zB[1]},${yB} Q ${zB[1]+28},${yB} ${zE[0]},${yE}" stroke="#4a8fa8" stroke-width="${rB}" fill="none" opacity="0.4"/>
+    <path d="M ${zE[0]},${yE} L ${zE[1]},${yE}" stroke="#4a8fa8" stroke-width="${rW}" stroke-linecap="round" fill="none" opacity="0.5"/>
+
+    <!-- Section labels -->
+    <text x="${(zS[0]+zS[1])/2}" y="14" text-anchor="middle" font-size="8" fill="#4a6880" font-family="Inter,sans-serif" letter-spacing="0.06em">AMONT S</text>
+    <text x="${(zA[0]+zA[1])/2}" y="14" text-anchor="middle" font-size="8" fill="#4a6880" font-family="Inter,sans-serif">BRANCHE A ${Math.round(G.splitA*100)}%</text>
+    <text x="${(zB[0]+zB[1])/2}" y="${H-4}" text-anchor="middle" font-size="8" fill="#4a6880" font-family="Inter,sans-serif">BRANCHE B ${Math.round((1-G.splitA)*100)}%</text>
+    <text x="${(zE[0]+zE[1])/2}" y="14" text-anchor="middle" font-size="8" fill="#4a6880" font-family="Inter,sans-serif">AVAL E</text>
+
+    <!-- Lake -->
+    <ellipse cx="${zE[1]+22}" cy="${yE}" rx="20" ry="28" fill="#0d2535" stroke="#4a8fa8" stroke-width="1.5"/>
+    <text x="${zE[1]+22}" y="${yE-4}" text-anchor="middle" font-size="9" fill="#7ecfd4" font-family="Inter,sans-serif" font-weight="700">${G.lake}</text>
+    <text x="${zE[1]+22}" y="${yE+8}" text-anchor="middle" font-size="7" fill="#4a8fa8" font-family="Inter,sans-serif">${G.lakeCap}</text>
+    <text x="${zE[1]+22}" y="${yE+20}" text-anchor="middle" font-size="6.5" fill="#4a6880" font-family="Inter,sans-serif">lac</text>
+  `;
+
+  // ── Compute water state at each inter-player gap from waterFlowSteps ──
+  // Build a map: playerId → snap. Between players, show the "cleanAfter/dirtyAfter" of the previous one.
+  // For the very start (before any S player), show flow.
+  // We'll compute these as we render each section.
+
+  const flow = effectiveFlow();
+
+  // Helper: get the snap cleanAfter/dirtyAfter for a player, or null if no data
+  function snapAfter(p) {
+    const s = waterSnapshot[p.id];
+    return s ? { clean: s.cleanAfter, dirty: s.dirtyAfter } : null;
+  }
+  function snapBefore(p) {
+    const s = waterSnapshot[p.id];
+    return s ? { clean: s.cleanBefore, dirty: s.dirtyBefore } : null;
+  }
+
+  // Render a section row of players with water labels between them
+  // Returns the html string
+  // gap positions: before first player, between each pair, after last player
+  // above = whether water labels go above the river line
+  function renderSection(ps, xRange, y, above) {
+    if (!ps.length) return '';
+    let out = '';
+    const span = xRange[1] - xRange[0];
+    const GAP = 28; // space for water label between players
+    const n = ps.length;
+
+    // Divide span: GAP on left edge, alternating rect + GAP
+    // total = GAP + n*rectW + n*GAP → rectW = (span - (n+1)*GAP) / n
+    const rectW = Math.max(55, Math.floor((span - (n+1)*GAP) / n));
+    const totalUsed = (n+1)*GAP + n*rectW;
+    const offsetX = xRange[0] + (span - totalUsed)/2;
+
+    ps.forEach((p, i) => {
+      const rx = offsetX + i*(rectW+GAP) + GAP;
+      const ry = y - RH/2;
+      const isActive = p.id === G.currentPlayerIdx && G.phase === 'play';
+
+      // Water label BEFORE this player (left gap center)
+      const gapCenterX = offsetX + i*(rectW+GAP) + GAP/2;
+      let wl;
+      if (i === 0) {
+        // Before first player: show incoming water to section
+        const sb = snapBefore(p);
+        wl = sb ? { clean: sb.clean, dirty: sb.dirty } : null;
+      } else {
+        const prev = ps[i-1];
+        const sa = snapAfter(prev);
+        wl = sa ? { clean: sa.clean, dirty: sa.dirty } : null;
+      }
+      if (wl) out += waterLabel(gapCenterX, y, wl.clean, wl.dirty, above);
+
+      out += playerRect(p, rx, ry, rectW, isActive);
+
+      // After last player: show outgoing water
+      if (i === n-1) {
+        const lastGapX = offsetX + (n)*(rectW+GAP) + GAP/2;
+        const sa = snapAfter(p);
+        if (sa) out += waterLabel(lastGapX, y, sa.clean, sa.dirty, above);
+      }
+    });
+    return out;
+  }
+
+  // Initial water label before S section (source flow)
+  if (secs.S.length) {
+    // The label before the first S player shows incoming clean flow
+    // It'll be drawn inside renderSection as i=0 snapBefore
+  } else {
+    // No S players: show source flow on the trunk
+    const srcSnap = waterFlowSteps.find(s=>s.type==='source');
+    if (srcSnap) html += waterLabel((zS[0]+zS[1])/2, yS, srcSnap.cleanOut, srcSnap.dirtyOut, true);
+  }
+
+  // S section
+  html += renderSection(secs.S, zS, yS, true);
+
+  // Water labels at bifurcation — show split values entering A and B
+  const splitStep = waterFlowSteps.find(s=>s.type==='split');
+  if (splitStep && !secs.A.length) {
+    // Show entry water on branch A line
+    html += waterLabel((zA[0]+zA[1])/2, yA, Math.round(splitStep.cleanOut*G.splitA), Math.round(splitStep.dirtyOut*G.splitA), true);
+  }
+  if (splitStep && !secs.B.length) {
+    html += waterLabel((zB[0]+zB[1])/2, yB, Math.round(splitStep.cleanOut*(1-G.splitA)), Math.round(splitStep.dirtyOut*(1-G.splitA)), false);
+  }
+
+  // A and B sections (above=true for A, above=false for B)
+  html += renderSection(secs.A, zA, yA, true);
+  html += renderSection(secs.B, zB, yB, false);
+
+  // Merge label — before E section
+  const mergeStep = waterFlowSteps.find(s=>s.type==='merge');
+  if (mergeStep && !secs.E.length) {
+    html += waterLabel((zE[0]+zE[1])/2, yE, mergeStep.cleanOut, mergeStep.dirtyOut, true);
+  }
+
+  // E section
+  html += renderSection(secs.E, zE, yE, true);
+
+  svg.innerHTML = html;
+}
+
+// ══ PLAYER CARDS ══
+function renderPlayers() {
+  const grid = document.getElementById('players-grid');
+  grid.innerHTML = '';
+
+  G.players.forEach((p, pi) => {
+    const isActive = pi === G.currentPlayerIdx && G.phase === 'play';
+    const snap = waterSnapshot[p.id];
+
+    const card = document.createElement('div');
+    card.className = 'player-card' + (isActive ? ' active-player' : '');
+
+    // Water meter — shows after resolve (snap exists), hide during first turn before any resolve
+    let waterMeterHTML = '';
+    if (snap) {
+      const maxFlow = effectiveFlow();
+      const cleanPct = maxFlow > 0 ? Math.min(100, snap.cleanBefore / maxFlow * 100) : 0;
+      const cleanAfterPct = maxFlow > 0 ? Math.min(100, snap.cleanAfter / maxFlow * 100) : 0;
+      const dirtyPct = maxFlow > 0 ? Math.min(100, snap.dirtyAfter / maxFlow * 100) : 0;
+      waterMeterHTML = `
+        <div class="player-water-meter">
+          <span class="pwm-label">💧 entrant</span>
+          <div class="pwm-bar-wrap"><div class="pwm-bar-clean" style="width:${cleanPct}%"></div></div>
+          <span class="pwm-val clean">${snap.cleanBefore}</span>
+        </div>
+        <div class="player-water-meter">
+          <span class="pwm-label">💧 sortant</span>
+          <div class="pwm-bar-wrap"><div class="pwm-bar-clean" style="width:${cleanAfterPct}%"></div></div>
+          <span class="pwm-val clean">${snap.cleanAfter}</span>
+          <span style="margin-left:4px;font-size:0.65rem;color:var(--text-muted)">|</span>
+          <div class="pwm-bar-wrap" style="margin-left:4px"><div class="pwm-bar-dirty" style="width:${dirtyPct}%"></div></div>
+          <span class="pwm-val dirty">${snap.dirtyAfter}</span>
+        </div>
+      `;
+    }
+
+    // Slots
+    const slotsHTML = p.slots.map((sl, si) => {
+      if (sl.locked) {
+        const canUnlock = !p.isAI && isActive && p.money >= 80;
+        return `<div class="slot locked${canUnlock?' can-unlock':''}" onclick="${canUnlock?`unlockSlot(${pi},${si})`:''}">
+          <div class="slot-icon">${canUnlock?'🔓':'🔒'}</div>
+          <div class="slot-name">${canUnlock?'80€':'Verrouillé'}</div>
+          <div class="slot-dots"><div class="slot-dot locked-dot"></div></div>
+        </div>`;
+      }
+      if (sl.building) {
+        const b = BUILDINGS[sl.building];
+        const canAct = !p.isAI && isActive;
+        const net = b.rev - b.fonct;
+        const inactive = (p.slotsInactive||[]).includes(si);
+        return `<div class="slot built${inactive?' slot-inactive':''}" onclick="${canAct?`openBuildModal(${pi},${si})`:''}">
+          <div class="slot-icon">${inactive?'🚫':b.icon}</div>
+          <div class="slot-name">${b.name}</div>
+          <div class="slot-rev" style="color:${inactive?'var(--text-muted)':'var(--gold)'}">${inactive?'Manque d\'eau':`+${net}€/t`}</div>
+          <div class="slot-dots"><div class="slot-dot filled" style="${inactive?'background:var(--text-muted)':''}"></div></div>
+        </div>`;
+      }
+      const canAct = !p.isAI && isActive;
+      return `<div class="slot empty" onclick="${canAct?`openBuildModal(${pi},${si})`:''}">
+        <div class="slot-add">＋</div>
+        <div class="slot-name">Vide</div>
+        <div class="slot-dots"><div class="slot-dot"></div></div>
+      </div>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="player-card-header">
+        <div class="player-dot" style="background:${p.color}"></div>
+        <span class="player-name-label">${p.name}</span>
+        ${p.isAI ? '<span class="ai-tag">IA</span>' : ''}
+        <span class="player-pos-badge">${p.section}</span>
+        <span class="player-money-label">${p.money}€</span>
+      </div>
+      ${waterMeterHTML}
+      <div class="slots-grid">${slotsHTML}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// BUILD MODAL
+// ══════════════════════════════════════════════════════════
+let modalState = { pi: -1, si: -1, selected: null };
+
+function openBuildModal(pi, si) {
+  if (G.phase !== 'play' || pi !== G.currentPlayerIdx) return;
+  modalState = { pi, si, selected: null };
+  const p = G.players[pi];
+  const sl = p.slots[si];
+
+  document.getElementById('modal-title').textContent = sl.building
+    ? `Gérer l'emplacement ${si+1} — ${p.name}`
+    : `Construire — Emplacement ${si+1} · ${p.name}`;
+  document.getElementById('modal-subtitle').textContent =
+    sl.building
+      ? `Actuellement : ${BUILDINGS[sl.building].name} — remplacer coûte uniquement le prix du nouveau bâtiment.`
+      : `Budget disponible : ${p.money}€. Cliquer sur un bâtiment pour le construire.`;
+
+  buildModalTable(pi, sl.building);
+
+  const actions = document.getElementById('modal-actions');
+  actions.innerHTML = '';
+  if (sl.building) {
+    const d = document.createElement('button');
+    d.className = 'btn btn-danger';
+    const refund = Math.floor(BUILDINGS[sl.building].cout * 0.6);
+    d.textContent = `🗑 Démolir (+${refund}€ remboursé)`;
+    d.onclick = () => { demolishBuilding(pi, si); closeModal(); };
+    actions.appendChild(d);
+  }
+  const cancel = document.createElement('button');
+  cancel.className = 'btn btn-secondary';
+  cancel.textContent = 'Fermer';
+  cancel.onclick = closeModal;
+  actions.appendChild(cancel);
+
+  document.getElementById('build-modal').classList.add('open');
+}
+
+function buildModalTable(pi, currentBuilding) {
+  const p = G.players[pi];
+  const tbody = document.getElementById('building-tbody');
+  tbody.innerHTML = '';
+
+  Object.entries(BUILDINGS).forEach(([key, b]) => {
+    const canAfford = p.money >= b.cout;
+    const isCurrent = currentBuilding === key;
+
+    const tr = document.createElement('tr');
+    tr.className = (isCurrent ? 'current-building ' : '') + (!canAfford ? 'unaffordable' : '');
+
+    // Eau tags
+    let eauTags = `<span class="tag tag-clean">💧 ${b.eauPr} propre</span>`;
+    if (b.eauSl > 0) eauTags += ` <span class="tag tag-dirty">🟤 ${b.eauSl} sale</span>`;
+    if (b.retireSale > 0) eauTags += ` <span class="tag tag-eco">−${b.retireSale} sale/t</span>`;
+
+    // Rev — two separate lines, no net formula
+    const revTag = `<div style="font-size:0.72rem;line-height:1.7">
+      <div><span style="color:var(--text-muted)">Revenu</span> <span style="font-family:var(--font-mono);color:var(--gold)">${b.rev}€/t</span></div>
+      <div><span style="color:var(--text-muted)">Fonctionnement</span> <span style="font-family:var(--font-mono);color:var(--text-muted)">−${b.fonct}€/t</span></div>
+    </div>`;
+
+    // Poll — neutral, no judgment, no color, no symbols
+    let pollTag;
+    if (b.rejet === 0 && b.retireSale === 0 && b.bonusLac === 0) {
+      pollTag = `<span style="font-size:0.72rem;color:var(--text-muted)">Aucun rejet</span>`;
+    } else {
+      const parts = [];
+      if (b.rejet > 0) parts.push(`${b.rejet} eau sale rejetée/t`);
+      if (b.retireSale > 0) parts.push(`−${b.retireSale} eau sale retirée/t`);
+      if (b.bonusLac > 0) parts.push(`+${b.bonusLac} au lac/t`);
+      pollTag = `<span style="font-size:0.72rem;color:var(--text-muted)">${parts.join('<br>')}</span>`;
+    }
+
+    tr.innerHTML = `
+      <td>
+        <div class="bt-name">${b.icon} <span>${b.name}</span></div>
+        <div class="bt-role">${b.role}</div>
+      </td>
+      <td>${eauTags}</td>
+      <td>${revTag}</td>
+      <td>${pollTag}</td>
+      <td class="right"><span class="tag tag-cost" style="font-family:var(--font-mono)">${b.cout}€</span></td>
+    `;
+
+    if (canAfford && !isCurrent) {
+      tr.style.cursor = 'pointer';
+      tr.onclick = () => { build(pi, modalState.si, key); closeModal(); };
+    }
+
+    tbody.appendChild(tr);
+  });
+}
+
+function closeModal() { document.getElementById('build-modal').classList.remove('open'); }
+
+function build(pi, si, key) {
+  const p = G.players[pi];
+  const b = BUILDINGS[key];
+  p.money -= b.cout;
+  p.slots[si].building = key;
+  log(`${p.name} construit ${b.name} (−${b.cout}€)`, 'info');
+  renderAll();
+}
+
+function demolishBuilding(pi, si) {
+  const p = G.players[pi];
+  const key = p.slots[si].building;
+  const b = BUILDINGS[key];
+  const refund = Math.floor(b.cout * 0.6);
+  p.slots[si].building = null;
+  p.money += refund;
+  log(`${p.name} démolit ${b.name} (+${refund}€ remboursé)`, 'warning');
+  renderAll();
+}
+
+function unlockSlot(pi, si) {
+  const p = G.players[pi];
+  if (p.money < 80) return;
+  p.money -= 80;
+  p.slots[si].locked = false;
+  log(`${p.name} déverrouille un emplacement (−80€)`, 'info');
+  renderAll();
+}
+
+// ══════════════════════════════════════════════════════════
+// TURN
+// ══════════════════════════════════════════════════════════
+function endTurn() {
+  if (G.phase !== 'play') return;
+  if (currentPlayer().isAI) return;
+  advancePlayer();
+}
+
+function advancePlayer() {
+  // Compute water state up to and including the player who just finished
+  // so the SVG shows live water labels after each turn
+  computePartialWaterState();
+
+  const pos = G.turnOrder.indexOf(G.currentPlayerIdx);
+  if (pos + 1 >= G.n) {
+    resolveTurn();
+  } else {
+    G.currentPlayerIdx = G.turnOrder[pos + 1];
+    renderAll();
+    if (currentPlayer().isAI) setTimeout(runAITurn, 500);
+  }
+}
+
+// Simulate water flow up to the current turn step to show live water labels on SVG
+function computePartialWaterState() {
+  const flow = effectiveFlow();
+  const splitA = G.splitA, splitB = 1 - G.splitA;
+
+  // Players who have already played this turn (all in turnOrder up to and including current)
+  const pos = G.turnOrder.indexOf(G.currentPlayerIdx);
+  const donePlayers = new Set(G.turnOrder.slice(0, pos + 1));
+
+  const psS = G.players.filter(p=>p.section==='S').sort((a,b)=>G.turnOrder.indexOf(a.id)-G.turnOrder.indexOf(b.id));
+  const psA = G.players.filter(p=>p.section==='A').sort((a,b)=>G.turnOrder.indexOf(a.id)-G.turnOrder.indexOf(b.id));
+  const psB = G.players.filter(p=>p.section==='B').sort((a,b)=>G.turnOrder.indexOf(a.id)-G.turnOrder.indexOf(b.id));
+  const psE = G.players.filter(p=>p.section==='E').sort((a,b)=>G.turnOrder.indexOf(a.id)-G.turnOrder.indexOf(b.id));
+
+  let stS = { clean: flow, dirty: 0 };
+  psS.forEach(p => { if (donePlayers.has(p.id)) processPlayerSnapshot(p, stS); });
+
+  let stA = { clean: Math.round(stS.clean*splitA), dirty: Math.round(stS.dirty*splitA) };
+  let stB = { clean: Math.round(stS.clean*splitB), dirty: Math.round(stS.dirty*splitB) };
+  psA.forEach(p => { if (donePlayers.has(p.id)) processPlayerSnapshot(p, stA); });
+  psB.forEach(p => { if (donePlayers.has(p.id)) processPlayerSnapshot(p, stB); });
+
+  let stE = { clean: stA.clean + stB.clean, dirty: stA.dirty + stB.dirty };
+  psE.forEach(p => { if (donePlayers.has(p.id)) processPlayerSnapshot(p, stE); });
+}
+
+// Like processPlayer but only writes snapshot, doesn't touch money
+function processPlayerSnapshot(p, state) {
+  const cleanBefore = state.clean;
+  const dirtyBefore = state.dirty;
+  const inactiveSlots = [];
+
+  p.slots.forEach((sl, si) => {
+    if (sl.locked || !sl.building) return;
+    const b = BUILDINGS[sl.building];
+    if (state.clean < b.eauPr * 0.4) { inactiveSlots.push(si); return; }
+    const cleanUsed = Math.min(b.eauPr, state.clean);
+    state.clean -= cleanUsed;
+    if (b.eauSl > 0) state.dirty -= Math.min(b.eauSl, state.dirty);
+    if (sl.building === 'station') state.dirty = Math.max(0, state.dirty - b.retireSale);
+    state.dirty += b.rejet;
+  });
+
+  p.slotsInactive = inactiveSlots;
+  waterSnapshot[p.id] = { cleanBefore, dirtyBefore, cleanAfter: state.clean, dirtyAfter: state.dirty };
+}
+
+// ── IA ──
+function runAITurn() {
+  if (!currentPlayer().isAI) return;
+  const p = currentPlayer();
+  const order = ['S','A','B','E'];
+
+  let estClean = effectiveFlow(), estDirty = 0;
+  G.players.forEach(other => {
+    if (other.id === p.id) return;
+    if (order.indexOf(other.section) < order.indexOf(p.section) ||
+        (other.section === p.section && other.id < p.id)) {
+      other.slots.forEach(sl => {
+        if (!sl.building) return;
+        const b = BUILDINGS[sl.building];
+        estClean = Math.max(0, estClean - b.eauPr);
+        estDirty = Math.max(0, estDirty + b.rejet - b.retireSale);
+      });
+    }
+  });
+
+  const candidates = Object.entries(BUILDINGS).map(([key,b]) => {
+    const hasWater = estClean >= b.eauPr*0.4;
+    const dirtySyn = b.eauSl>0 && estDirty>=b.eauSl ? 1.1 : 1;
+    const roi = (b.rev-b.fonct)/b.cout * dirtySyn * (hasWater?1:0.2);
+    return {key, cost:b.cout, roi: roi + (Math.random()-0.5)*0.04};
+  }).sort((a,b) => b.roi - a.roi);
+
+  p.slots.forEach((sl, si) => {
+    if (sl.locked || sl.building) return;
+    for (const c of candidates) {
+      if (p.money >= c.cost) { build(p.id, si, c.key); break; }
+    }
+  });
+
+  const builtCount = p.slots.filter(s=>!s.locked&&s.building).length;
+  if (builtCount >= 3 && p.money >= 160) {
+    const li = p.slots.findIndex(s=>s.locked);
+    if (li !== -1) unlockSlot(p.id, li);
+  }
+  setTimeout(advancePlayer, 300);
+}
+
+// ── RESOLVE ──
+function resolveTurn() {
+  G.phase = 'resolving';
+  waterFlowSteps = [];
+  log(`— Tour ${G.turn} · ${currentSeason()} · ${WEATHER[G.weather].label} —`, 'turn-header');
+
+  const flow = effectiveFlow();
+  log(`Débit : ${flow} (base ${baseFlow()} × ${WEATHER[G.weather].flowMult})`, 'info');
+
+  const splitA = G.splitA, splitB = 1-G.splitA;
+
+  const psS = G.players.filter(p=>p.section==='S').sort((a,b)=>a.id-b.id);
+  const psA = G.players.filter(p=>p.section==='A').sort((a,b)=>a.id-b.id);
+  const psB = G.players.filter(p=>p.section==='B').sort((a,b)=>a.id-b.id);
+  const psE = G.players.filter(p=>p.section==='E').sort((a,b)=>a.id-b.id);
+
+  // Source step
+  waterFlowSteps.push({ type:'source', label:'Source', cleanIn:flow, dirtyIn:0, cleanOut:flow, dirtyOut:0 });
+
+  let stS = { clean: flow, dirty: 0 };
+  psS.forEach(p => processPlayer(p, stS));
+
+  // After each S player, log their step
+  psS.forEach(p => {
+    const s = waterSnapshot[p.id];
+    waterFlowSteps.push({ type:'player', section:'S', label:p.name, color:p.color,
+      cleanIn:s.cleanBefore, dirtyIn:s.dirtyBefore, cleanOut:s.cleanAfter, dirtyOut:s.dirtyAfter,
+      cleanConsumed: s.cleanBefore - s.cleanAfter, rejet: s.dirtyAfter - s.dirtyBefore });
+  });
+
+  // Split
+  const cleanAfterS = stS.clean, dirtyAfterS = stS.dirty;
+  const cleanA = Math.round(cleanAfterS*splitA), dirtyA = Math.round(dirtyAfterS*splitA);
+  const cleanB = Math.round(cleanAfterS*splitB), dirtyB = Math.round(dirtyAfterS*splitB);
+  waterFlowSteps.push({ type:'split', label:`Bifurcation\nA:${Math.round(splitA*100)}% / B:${Math.round(splitB*100)}%`,
+    cleanIn:cleanAfterS, dirtyIn:dirtyAfterS, cleanOut:cleanAfterS, dirtyOut:dirtyAfterS });
+
+  let stA = { clean: cleanA, dirty: dirtyA };
+  let stB = { clean: cleanB, dirty: dirtyB };
+
+  // Push split entry points for A and B
+  waterFlowSteps.push({ type:'player', section:'A', label:'Entrée A', color:'#4a8fa8',
+    cleanIn:cleanA, dirtyIn:dirtyA, cleanOut:cleanA, dirtyOut:dirtyA, cleanConsumed:0, rejet:0 });
+  psA.forEach(p => processPlayer(p, stA));
+  psA.forEach(p => {
+    const s = waterSnapshot[p.id];
+    waterFlowSteps.push({ type:'player', section:'A', label:p.name, color:p.color,
+      cleanIn:s.cleanBefore, dirtyIn:s.dirtyBefore, cleanOut:s.cleanAfter, dirtyOut:s.dirtyAfter,
+      cleanConsumed: s.cleanBefore - s.cleanAfter, rejet: Math.max(0, s.dirtyAfter - s.dirtyBefore) });
+  });
+
+  waterFlowSteps.push({ type:'player', section:'B', label:'Entrée B', color:'#4a8fa8',
+    cleanIn:cleanB, dirtyIn:dirtyB, cleanOut:cleanB, dirtyOut:dirtyB, cleanConsumed:0, rejet:0 });
+  psB.forEach(p => processPlayer(p, stB));
+  psB.forEach(p => {
+    const s = waterSnapshot[p.id];
+    waterFlowSteps.push({ type:'player', section:'B', label:p.name, color:p.color,
+      cleanIn:s.cleanBefore, dirtyIn:s.dirtyBefore, cleanOut:s.cleanAfter, dirtyOut:s.dirtyAfter,
+      cleanConsumed: s.cleanBefore - s.cleanAfter, rejet: Math.max(0, s.dirtyAfter - s.dirtyBefore) });
+  });
+
+  // Merge
+  let stE = { clean: stA.clean + stB.clean, dirty: stA.dirty + stB.dirty };
+  waterFlowSteps.push({ type:'merge', label:'Confluent',
+    cleanIn:stE.clean, dirtyIn:stE.dirty, cleanOut:stE.clean, dirtyOut:stE.dirty });
+
+  psE.forEach(p => processPlayer(p, stE));
+  psE.forEach(p => {
+    const s = waterSnapshot[p.id];
+    waterFlowSteps.push({ type:'player', section:'E', label:p.name, color:p.color,
+      cleanIn:s.cleanBefore, dirtyIn:s.dirtyBefore, cleanOut:s.cleanAfter, dirtyOut:s.dirtyAfter,
+      cleanConsumed: s.cleanBefore - s.cleanAfter, rejet: Math.max(0, s.dirtyAfter - s.dirtyBefore) });
+  });
+
+  // Lake step
+  const residualClean = stE.clean;
+  const residualDirty = stE.dirty;
+  const lakeGain = Math.floor(residualClean / 3);
+
+  const w = WEATHER[G.weather];
+  // Flat evapotranspiration loss on lake level (not cap), per weather type
+  const lakeLoss = w.directLoss;
+
+  const ecoBonus = G.players.reduce((sum,p) =>
+    sum + p.slots.filter(s=>!s.locked&&s.building==='station').length * BUILDINGS.station.bonusLac
+  , 0);
+  // Potager bonus
+  const potagerBonus = G.players.reduce((sum,p) =>
+    sum + p.slots.filter(s=>!s.locked&&s.building==='potager').length * BUILDINGS.potager.bonusLac
+  , 0);
+
+  // 4 dirty water units = −1 on lake level AND −1 permanent cap
+  const pollDmg = Math.floor(residualDirty / 4);
+  if (pollDmg > 0) {
+    G.lakeCap = Math.max(0, G.lakeCap - pollDmg);
+    document.getElementById('lake-damage-info').textContent = `−${pollDmg} cap ce tour`;
+    log(`Pollution : −${pollDmg} lac (${residualDirty} unités sales arrivées)`, 'negative');
+  } else {
+    document.getElementById('lake-damage-info').textContent = '';
+  }
+
+  const totalLoss = lakeLoss + pollDmg;
+  G.lake = Math.round(Math.max(0, Math.min(G.lakeCap, G.lake + lakeGain - totalLoss + ecoBonus + potagerBonus)));
+  log(`Lac : +${lakeGain} eau +${ecoBonus+potagerBonus} bonus −${lakeLoss} évapo −${pollDmg} pollution → ${G.lake}/${G.lakeCap}`,
+    G.lake < 20 ? 'negative' : 'positive');
+
+  waterFlowSteps.push({ type:'lake', label:`Lac (${G.lake}/${G.lakeCap})`,
+    cleanIn:residualClean, dirtyIn:residualDirty, cleanOut:G.lake, dirtyOut:residualDirty,
+    note:`+${lakeGain} eau · −${lakeLoss} perte · +${ecoBonus+potagerBonus} bonus` });
+
+  document.getElementById('hud-dirty').textContent = residualDirty;
+  document.getElementById('hud-clean').textContent = residualClean;
+
+  renderLake();
+  renderRiver();
+  renderPlayers();
+
+  if (G.lake <= 0) {
+    G.phase = 'ended';
+    log('Le lac est à sec — Défaite collective !', 'negative');
+    renderCurrentPlayerBox();
+    setTimeout(() => showEndScreen(true), 800);
+    return;
+  }
+  if (G.turn >= G.totalTurns) {
+    G.phase = 'ended';
+    log('Fin de partie !', 'turn-header');
+    renderCurrentPlayerBox();
+    setTimeout(() => showEndScreen(false), 800);
+    return;
+  }
+
+  G.turn++;
+  G.weather = G.nextWeather;
+  G.nextWeather = drawWeather(currentSeason());
+  G.currentPlayerIdx = G.turnOrder[0];
+  G.phase = 'play';
+  // clear inactive slot markers for new turn
+  G.players.forEach(p => p.slotsInactive = []);
+  waterSnapshot = {};
+
+  renderAll();
+  if (currentPlayer().isAI) setTimeout(runAITurn, 500);
+}
+
+function processPlayer(p, state) {
+  const cleanBefore = state.clean;
+  const dirtyBefore = state.dirty;
+  let totalRev = 0, totalCost = 0;
+  const inactiveSlots = [];
+
+  p.slots.forEach((sl, si) => {
+    if (sl.locked || !sl.building) return;
+    const b = BUILDINGS[sl.building];
+    totalCost += b.fonct;
+
+    if (state.clean < b.eauPr * 0.4) {
+      inactiveSlots.push(si); // mark as inactive — no water
+      return;
+    }
+
+    const cleanUsed = Math.min(b.eauPr, state.clean);
+    state.clean -= cleanUsed;
+    if (b.eauSl > 0) state.dirty -= Math.min(b.eauSl, state.dirty);
+    if (sl.building === 'station') state.dirty = Math.max(0, state.dirty - b.retireSale);
+    state.dirty += b.rejet;
+    totalRev += b.rev;
+  });
+
+  p.slotsInactive = inactiveSlots;
+
+  const net = totalRev - totalCost;
+  p.money = Math.max(0, p.money + net); // floor at 0
+
+  waterSnapshot[p.id] = {
+    cleanBefore, dirtyBefore,
+    cleanAfter: state.clean, dirtyAfter: state.dirty,
+  };
+
+  log(`  ${p.name}(${p.section}) : ${net>=0?'+':''}${net}€ | 💧${cleanBefore}→${state.clean} | 🟤${dirtyBefore}→${state.dirty}`,
+    net >= 0 ? '' : 'warning');
+}
+
+// ══ END ══
+function showEndScreen(defeat) {
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('end-screen').style.display = 'flex';
+  const title = document.getElementById('end-title');
+  const subtitle = document.getElementById('end-subtitle');
+  if (defeat) {
+    title.textContent = '💀 Défaite collective';
+    title.style.color = 'var(--danger-light)';
+    subtitle.textContent = `Le lac s'est vidé au tour ${G.turn}. Personne ne gagne.`;
+  } else {
+    const sorted = [...G.players].sort((a,b)=>b.money-a.money);
+    title.textContent = '🏆 Fin de partie';
+    title.style.color = 'var(--water-clean)';
+    subtitle.textContent = `${sorted[0].name} remporte avec ${sorted[0].money}€ !`;
+  }
+  const sorted = [...G.players].sort((a,b)=>b.money-a.money);
+  document.getElementById('leaderboard').innerHTML = sorted.map((p,i) => `
+    <div class="lb-row">
+      <span class="lb-rank">${i+1}</span>
+      <div class="lb-dot" style="background:${p.color}"></div>
+      <span class="lb-name">${p.name} <span style="font-size:0.7rem;color:var(--text-muted)">(${p.section})</span></span>
+      <span class="lb-money">${p.money}€</span>
+    </div>
+  `).join('');
+}
+
+// ══ INIT ══
+initSetup();
+</script>
+</body>
+</html>
